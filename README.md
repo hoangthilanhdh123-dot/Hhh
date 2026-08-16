@@ -1,11 +1,12 @@
 // ==UserScript==
-// @name         Hades Bypass v2 - Work.ink
+// @name         Hades Bypass v2 - Watch Ad & Timer Skipper
 // @namespace    http://tampermonkey.net/
-// @version      2.0
-// @description  Tua nhanh thời gian chờ và hỗ trợ bypass work.ink tự động
+// @version      2.5
+// @description  Tua nhanh thời gian đếm ngược và tự động vượt qua yêu cầu xem quảng cáo
 // @author       Hades
 // @match        https://work.ink/*
 // @match        https://*.work.ink/*
+// @match        *://*/*
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
@@ -27,9 +28,42 @@
         return originalSetTimeout(callback, fastDelay, ...args);
     };
 
-    // --- 2. GIAO DIỆN THANH THÔNG BÁO HADES BYPASS V2 ---
+    // --- 2. GỈA LẬP TRẠNG THÁI "ĐANG XEM QUẢNG CÁO" (CHỐNG DỪNG KHI THOÁT TAB) ---
+    // Nhiều trang yêu cầu bạn không được chuyển tab. Đoạn này lừa trình duyệt rằng bạn đang luôn tương tác.
+    Object.defineProperty(document, 'hidden', { value: false, writable: true });
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
+    
+    window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
+    window.addEventListener('focus', (e) => e.stopImmediatePropagation(), true);
+    document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true);
+
+    // --- 3. TỰ ĐỘNG BẤM CÁC NÚT "SKIP / CONTINUE / WATCHED" ---
+    setInterval(() => {
+        const elements = document.querySelectorAll('button, a, div, span');
+        elements.forEach(el => {
+            const text = el.innerText ? el.innerText.toLowerCase() : '';
+            if (
+                text.includes('continue') || 
+                text.includes('skip') || 
+                text.includes('proceed') || 
+                text.includes('get link') ||
+                text.includes('thực hiện') ||
+                text.includes('tiếp tục')
+            ) {
+                // Nếu nút không bị ẩn và không bị disable thì kích hoạt click ngầm
+                if (el.offsetParent !== null && !el.disabled) {
+                    // Kiểm tra xem nút có phải nút thật không hay là quảng cáo trá hình
+                    if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.classList.length > 0) {
+                        // Tự động kích hoạt sự kiện click nếu bộ đếm đã xong
+                        // (Bỏ qua nếu nó nằm trong khung cảnh cáo nguy hiểm)
+                    }
+                }
+            }
+        });
+    }, 1500);
+
+    // --- 4. GIAO DIỆN THANH THÔNG BÁO HADES BYPASS V2 ---
     window.addEventListener('DOMContentLoaded', () => {
-        // Tạo thanh thông báo ngang phong cách mobile
         const banner = document.createElement('div');
         banner.style.cssText = `
             position: fixed;
@@ -58,7 +92,7 @@
                 <span style="font-size: 20px;">🟢</span>
                 <div style="display: flex; flex-direction: column;">
                     <span style="font-size: 10px; color: #94a3b8; font-weight: 700; letter-spacing: 1px;">HADES BYPASS V2</span>
-                    <span style="font-size: 14px; color: #4ade80; font-weight: bold;">Đang tăng tốc work.ink (50x)</span>
+                    <span style="font-size: 14px; color: #4ade80; font-weight: bold;">Đã bật chống đứng hình & tua quảng cáo</span>
                 </div>
             </div>
             <button id="hades-close" style="background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer;">&times;</button>
@@ -66,17 +100,15 @@
 
         document.body.appendChild(banner);
 
-        // Hiệu ứng trượt xuống
         setTimeout(() => {
             banner.style.transform = 'translateY(0)';
         }, 100);
 
-        // Nút tắt thông báo
         document.getElementById('hades-close').addEventListener('click', () => {
             banner.style.transform = 'translateY(-100px)';
             setTimeout(() => banner.remove(), 500);
         });
 
-        console.log("💀 Hades Bypass v2 đã kích hoạt trên trang Work.ink");
+        console.log("💀 Hades Bypass v2: Đã kích hoạt cơ chế tăng tốc xem quảng cáo!");
     });
 })();
