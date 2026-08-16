@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Hades Bypass v2 - Ultimate Edition
+// @name         Hades Bypass v2 - Manual hCaptcha Friendly
 // @namespace    http://tampermonkey.net/
-// @version      3.0
-// @description  Bypass toàn diện: Tua thời gian, chống dừng tab, ép hiện captcha & thanh điều khiển Hades
+// @version      3.1
+// @description  Tua nhanh thời gian, giữ nguyên hCaptcha hiển thị rõ ràng để bạn tự giải
 // @author       Hades
 // @match        https://work.ink/*
 // @match        https://*.work.ink/*
@@ -14,7 +14,7 @@
 (function() {
     'use strict';
 
-    // 1. TUA NHANH THỜI GIAN
+    // 1. TUA NHANH THỜI GIAN CHỜ (Vẫn giữ để qua phần đếm ngược)
     const originalSetInterval = window.setInterval;
     const originalSetTimeout = window.setTimeout;
     window.setInterval = (cb, d, ...a) => originalSetInterval(cb, d / 50, ...a);
@@ -23,9 +23,27 @@
     // 2. CHỐNG DỪNG KHI CHUYỂN TAB
     Object.defineProperty(document, 'hidden', { value: false, writable: true });
     Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
-    window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
 
-    // 3. XỬ LÝ GIAO DIỆN HADES V2
+    // 3. ÉP HCAPTCHA HIỆN RÕ VÀ KHÔNG BỊ CHE KHUẤT (UNHIDDEN / UNBLOCKED)
+    setInterval(() => {
+        // Tìm tất cả các khung chứa hCaptcha hoặc iframe liên quan
+        const elements = document.querySelectorAll('iframe, div');
+        elements.forEach(el => {
+            const src = el.src || '';
+            const id = el.id || '';
+            const className = typeof el.className === 'string' ? el.className : '';
+            
+            if (src.includes('hcaptcha') || id.includes('hcaptcha') || className.includes('hcaptcha')) {
+                // Ép nổi lên trên cùng, hiển thị hoàn toàn, không bị mờ hay ẩn
+                el.style.display = 'block';
+                el.style.visibility = 'visible';
+                el.style.opacity = '1';
+                el.style.zIndex = '2147483646'; // Nằm ngay dưới thanh thông báo Hades
+            }
+        });
+    }, 1000);
+
+    // 4. GIAO DIỆN THANH ĐIỀU KHIỂN HADES V2
     window.addEventListener('DOMContentLoaded', () => {
         let isActive = true;
 
@@ -38,7 +56,7 @@
                 <span id="h-icon" style="font-size:20px;">🟢</span>
                 <div>
                     <div style="font-size:10px; color:#94a3b8; font-weight:700;">HADES BYPASS V2</div>
-                    <div id="h-text" style="font-size:14px; color:#4ade80; font-weight:bold;">Đang kích hoạt</div>
+                    <div id="h-text" style="font-size:14px; color:#4ade80; font-weight:bold;">Sẵn sàng (Tự giải hCaptcha)</div>
                 </div>
             </div>
             <div id="h-switch" style="width:40px; height:20px; background:#22c55e; border-radius:10px; position:relative; cursor:pointer;">
@@ -46,13 +64,6 @@
             </div>
         `;
         document.body.appendChild(ui);
-
-        // 4. ÉP HIỆN CAPTCHA
-        setInterval(() => {
-            document.querySelectorAll('iframe').forEach(f => {
-                if(f.style.display === 'none') { f.style.display = 'block'; f.style.visibility = 'visible'; }
-            });
-        }, 1000);
 
         // Nút Bật/Tắt
         ui.querySelector('#h-switch').addEventListener('click', () => {
@@ -64,12 +75,12 @@
             if(isActive) {
                 knob.style.left = '22px';
                 icon.innerText = '🟢';
-                text.innerText = 'Đang kích hoạt';
+                text.innerText = 'Sẵn sàng (Tự giải hCaptcha)';
                 text.style.color = '#4ade80';
             } else {
                 knob.style.left = '2px';
                 icon.innerText = '🔴';
-                text.innerText = 'Đang tạm dừng';
+                text.innerText = 'Đã tạm dừng';
                 text.style.color = '#ef4444';
             }
         });
