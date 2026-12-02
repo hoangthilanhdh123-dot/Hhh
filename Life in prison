@@ -197,4 +197,4 @@ task.spawn(function()
     end 
 end)
 
-q:Notify({Title="Axion 3.0",Content="Script will be release soon!",Duration=5})
+q:Notify({Title="Tbao hub 3.0",Content="Script will update soon!",Duration=5})
