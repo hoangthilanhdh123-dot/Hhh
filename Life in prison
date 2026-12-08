@@ -27,7 +27,7 @@ local o,p;
 
 -- Library Setup
 local q=loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
-setclipboard("https://discord.gg/Vepd3NrQqu")
+setclipboard("Tbao hub on top!")
 
 local r=q:CreateWindow({
     Name="Tbao hub 3.0",
